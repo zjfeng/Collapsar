@@ -1,69 +1,102 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Collapsar 黑洞图标 -->
+<!-- Collapsar 黑洞图标 v4-C: 旋转粒子流 + 大黑洞主体 + 亮环 -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- 事件视界（中心黑洞） -->
-    <path
-        android:fillColor="#0a0a0f"
-        android:pathData="M54,54m-18,0a18,18 0,1 1,36 0a18,18 0,1 1,-36 0" />
+    <!-- 外光晕（多层模拟模糊） -->
+    <path android:fillColor="#0a0515" android:fillAlpha="0.3"
+        android:pathData="M54,54m-48,0a48,48 0,1 1,96 0a48,48 0,1 1,-96 0" />
+    <path android:fillColor="#100820" android:fillAlpha="0.25"
+        android:pathData="M54,54m-42,0a42,42 0,1 1,84 0a42,42 0,1 1,-84 0" />
+    <path android:fillColor="#150c28" android:fillAlpha="0.2"
+        android:pathData="M54,54m-36,0a36,36 0,1 1,72 0a36,36 0,1 1,-72 0" />
 
-    <!-- 吸积环内圈 -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#7c3aed"
-        android:strokeWidth="2.5"
-        android:pathData="M54,54m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0" />
+    <!-- 光子环外层 -->
+    <path android:fillColor="#00000000" android:strokeColor="#a78bfa"
+        android:strokeWidth="2" android:strokeAlpha="0.6"
+        android:pathData="M54,54m-31,0a31,31 0,1 1,62 0a31,31 0,1 1,-62 0" />
 
-    <!-- 吸积环外圈（更淡） -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#7c3aed"
-        android:strokeWidth="1.2"
-        android:strokeAlpha="0.5"
+    <!-- 光子环内层 -->
+    <path android:fillColor="#00000000" android:strokeColor="#c4b5fd"
+        android:strokeWidth="2.5" android:strokeAlpha="0.85"
         android:pathData="M54,54m-30,0a30,30 0,1 1,60 0a30,30 0,1 1,-60 0" />
 
-    <!-- 吸积环 - 倾斜椭圆（上环） -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#a78bfa"
-        android:strokeWidth="3"
-        android:pathData="M24,44 Q39,34 54,38 Q69,34 84,44"
-        android:strokeAlpha="0.7" />
+    <!-- 光子环亮弧（下半环白色） -->
+    <path android:fillColor="#00000000" android:strokeColor="#ffffff"
+        android:strokeWidth="2.8" android:strokeAlpha="0.95"
+        android:strokeLineCap="round"
+        android:pathData="M25.5,54 A31,31 0 0,0 82.5,23.5" />
 
-    <!-- 吸积环 - 倾斜椭圆（下环） -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#7c3aed"
-        android:strokeWidth="3"
-        android:pathData="M24,64 Q39,74 54,70 Q69,74 84,64"
-        android:strokeAlpha="0.5" />
+    <!-- 亮弧第二层 -->
+    <path android:fillColor="#00000000" android:strokeColor="#ddd6fe"
+        android:strokeWidth="2" android:strokeAlpha="0.6"
+        android:strokeLineCap="round"
+        android:pathData="M24,54 A31,31 0 0,0 83,24" />
 
-    <!-- 信息粒子 - 被吸入的轨迹 -->
-    <path
-        android:fillColor="#c4b5fd"
-        android:pathData="M30,30m-1.5,0a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0" />
-    <path
-        android:fillColor="#a78bfa"
-        android:pathData="M75,25m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
-    <path
-        android:fillColor="#c4b5fd"
-        android:pathData="M80,58m-1.5,0a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0" />
-    <path
-        android:fillColor="#7c3aed"
-        android:pathData="M25,55m-1,0a1,1 0,1 1,2 0a1,1 0,1 1,-2 0" />
+    <!-- 黑洞阴影（大黑圆） -->
+    <path android:fillColor="#000000"
+        android:pathData="M54,54m-28,0a28,28 0,1 1,56 0a28,28 0,1 1,-56 0" />
+    <path android:fillColor="#010205"
+        android:pathData="M54,54m-27,0a27,27 0,1 1,54 0a27,27 0,1 1,-54 0" />
 
-    <!-- 光子环亮点 -->
-    <path
-        android:fillColor="#c4b5fd"
-        android:strokeColor="#a78bfa"
-        android:strokeWidth="1"
-        android:pathData="M36,38 Q38,36 40,38" />
-    <path
-        android:fillColor="#ddd6fe"
-        android:pathData="M66,36 Q68,34 70,37" />
+    <!-- 四角旋转粒子块（用菱形/矩形模拟带倾角的数据流） -->
+    <!-- 左上角 - 旋转粒子 -->
+    <group android:rotation="-35" android:pivotX="20" android:pivotY="28">
+        <path android:fillColor="#ddd6fe" android:fillAlpha="0.9"
+            android:pathData="M16,24 L24,24 L23,28 L15,28 Z" />
+        <path android:fillColor="#c4b5fd" android:fillAlpha="0.7"
+            android:pathData="M26,32 L31,32 L30,35 L25,35 Z" />
+    </group>
+
+    <!-- 右上角 -->
+    <group android:rotation="35" android:pivotX="88" android:pivotY="28">
+        <path android:fillColor="#ddd6fe" android:fillAlpha="0.9"
+            android:pathData="M84,24 L92,24 L91,28 L83,28 Z" />
+        <path android:fillColor="#c4b5fd" android:fillAlpha="0.7"
+            android:pathData="M77,32 L82,32 L81,35 L76,35 Z" />
+    </group>
+
+    <!-- 左下角 -->
+    <group android:rotation="35" android:pivotX="20" android:pivotY="80">
+        <path android:fillColor="#c4b5fd" android:fillAlpha="0.85"
+            android:pathData="M16,76 L24,76 L23,80 L15,80 Z" />
+        <path android:fillColor="#a78bfa" android:fillAlpha="0.65"
+            android:pathData="M26,68 L31,68 L30,71 L25,71 Z" />
+    </group>
+
+    <!-- 右下角 -->
+    <group android:rotation="-35" android:pivotX="88" android:pivotY="80">
+        <path android:fillColor="#c4b5fd" android:fillAlpha="0.8"
+            android:pathData="M84,76 L92,76 L91,80 L83,80 Z" />
+        <path android:fillColor="#a78bfa" android:fillAlpha="0.6"
+            android:pathData="M77,68 L82,68 L81,71 L76,71 Z" />
+    </group>
+
+    <!-- 上方粒子（大） -->
+    <path android:fillColor="#ddd6fe" android:fillAlpha="0.85"
+        android:pathData="M48,9 L53,9 L53,14 L48,14 Z" />
+    <path android:fillColor="#c4b5fd" android:fillAlpha="0.6"
+        android:pathData="M50,16 L52,16 L52,18 L50,18 Z" />
+
+    <!-- 下方粒子 -->
+    <path android:fillColor="#c4b5fd" android:fillAlpha="0.7"
+        android:pathData="M50,94 L55,94 L55,99 L50,99 Z" />
+    <path android:fillColor="#a78bfa" android:fillAlpha="0.5"
+        android:pathData="M52,90 L54,90 L54,92 L52,92 Z" />
+
+    <!-- 左侧粒子 -->
+    <path android:fillColor="#c4b5fd" android:fillAlpha="0.75"
+        android:pathData="M8,50 L13,50 L13,55 L8,55 Z" />
+    <path android:fillColor="#a78bfa" android:fillAlpha="0.55"
+        android:pathData="M15,52 L17,52 L17,54 L15,54 Z" />
+
+    <!-- 右侧粒子 -->
+    <path android:fillColor="#c4b5fd" android:fillAlpha="0.7"
+        android:pathData="M95,50 L100,50 L100,55 L95,55 Z" />
+    <path android:fillColor="#a78bfa" android:fillAlpha="0.5"
+        android:pathData="M91,52 L93,52 L93,54 L91,54 Z" />
 
 </vector>
