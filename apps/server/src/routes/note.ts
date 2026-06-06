@@ -1,20 +1,12 @@
-import type { FastifyInstance, FastifyPluginOptions } from "fastify";
-import type { CollapsarConfig } from "@collapsar/shared";
+import type { FastifyInstance } from "fastify";
 import { appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 
-interface NoteRouteOptions extends FastifyPluginOptions {
-  config: CollapsarConfig;
-}
-
+const NOTES_DIR = join(homedir(), "collapsar", "notes");
 const NOTE_FILE = "快速笔记.md";
 
-export async function noteRoute(
-  app: FastifyInstance,
-  opts: NoteRouteOptions,
-): Promise<void> {
-  const { config } = opts;
-
+export async function noteRoute(app: FastifyInstance): Promise<void> {
   app.post("/api/note", async (request, reply) => {
     const { text } = request.body as { text?: string };
 
@@ -22,30 +14,21 @@ export async function noteRoute(
       return reply.status(400).send({ status: "error", message: "text 是必填项" });
     }
 
-    const inboxPath = join(config.vault.path, config.vault.inbox);
-    if (!existsSync(inboxPath)) {
-      mkdirSync(inboxPath, { recursive: true });
+    if (!existsSync(NOTES_DIR)) {
+      mkdirSync(NOTES_DIR, { recursive: true });
     }
 
-    const filePath = join(inboxPath, NOTE_FILE);
+    const filePath = join(NOTES_DIR, NOTE_FILE);
     const now = new Date().toLocaleString("zh-CN");
-    const entry = [
-      "",
-      "---",
-      "",
-      `> ${now}`,
-      "",
-      text.trim(),
-    ].join("\n");
+    const entry = ["", "---", "", `> ${now}`, "", text.trim()].join("\n");
 
     if (!existsSync(filePath)) {
-      // 新建文件，带 frontmatter
       const header = [
         "---",
         "title: \"快速笔记\"",
         "type: ",
         "aliases: []",
-        "tags: [clippings, note]",
+        "tags: [notes]",
         "---",
         "",
         "# 快速笔记",

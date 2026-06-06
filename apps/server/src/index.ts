@@ -45,7 +45,7 @@ await app.register(healthRoute);
 await app.register(clipRoute, { config });
 await app.register(uploadRoute, { config });
 await app.register(updateRoute);
-await app.register(noteRoute, { config });
+await app.register(noteRoute);
 
 // 优雅退出
 process.on("SIGINT", async () => {

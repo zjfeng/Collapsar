@@ -1,10 +1,15 @@
 import { writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import type { CollapsarConfig, Frontmatter, MediaType } from "@collapsar/shared";
-import {
-  sanitizeFilename,
-  formatTimestampISO,
-} from "@collapsar/shared";
+import { sanitizeFilename, formatTimestampISO } from "@collapsar/shared";
+
+/**
+ * 根据 media 类型获取收件箱子目录
+ */
+export function getInboxSubfolder(media: MediaType): string {
+  if (media === "image") return "截图";
+  return "clipper";  // article / note / video
+}
 
 /**
  * 生成文件名（不含扩展名）
@@ -14,9 +19,6 @@ export function buildFilename(timestampFile: string, title: string): string {
   return `${timestampFile}-${safe}`;
 }
 
-/**
- * 组装 YAML frontmatter 字符串
- */
 function buildFrontmatter(fm: Frontmatter): string {
   const lines: string[] = ["---"];
 
@@ -27,7 +29,7 @@ function buildFrontmatter(fm: Frontmatter): string {
   lines.push(`updated: ${fm.updated}`);
   lines.push(`sources: [${fm.sources.map((s) => `"${s}"`).join(", ")}]`);
   lines.push(`tags: [${fm.tags.join(", ")}]`);
-
+  lines.push(`ingested: false`);
   lines.push(`media: ${fm.media}`);
   lines.push(`domain: ${fm.domain}`);
 
@@ -35,10 +37,6 @@ function buildFrontmatter(fm: Frontmatter): string {
   return lines.join("\n");
 }
 
-/**
- * 组装完整的 Markdown 文档
- * 文章内图片由 turndown 转为 ![](url) 嵌入正文，不需要额外处理
- */
 export function buildMarkdown(
   title: string,
   source: string,
@@ -51,7 +49,7 @@ export function buildMarkdown(
 
   const fm: Frontmatter = {
     title,
-    type: "",
+    type: "来源",
     aliases: [],
     created: nowISO,
     updated: nowISO,
@@ -75,21 +73,22 @@ export function buildMarkdown(
   return parts.join("\n");
 }
 
-/**
- * 将 Markdown 写入 Vault 收件箱
- */
 export function writeToVault(
   markdown: string,
   filename: string,
   config: CollapsarConfig,
+  subfolder?: string,
 ): string {
-  const inboxPath = join(config.vault.path, config.vault.inbox);
-
-  if (!existsSync(inboxPath)) {
-    mkdirSync(inboxPath, { recursive: true });
+  let targetPath = join(config.vault.path, config.vault.inbox);
+  if (subfolder) {
+    targetPath = join(targetPath, subfolder);
   }
 
-  const filePath = join(inboxPath, `${filename}.md`);
+  if (!existsSync(targetPath)) {
+    mkdirSync(targetPath, { recursive: true });
+  }
+
+  const filePath = join(targetPath, `${filename}.md`);
   writeFileSync(filePath, markdown, "utf-8");
   return filePath;
 }

@@ -6,6 +6,7 @@ import {
   buildMarkdown,
   writeToVault,
   buildFilename,
+  getInboxSubfolder,
 } from "./writer.js";
 
 export interface PipelineInput {
@@ -58,7 +59,8 @@ export async function runPipeline(
   const md = buildMarkdown(pageTitle, input.url, domain, markdown, media);
 
   const filename = buildFilename(timestampFile, pageTitle);
-  const markdownPath = writeToVault(md, filename, config);
+  const subfolder = getInboxSubfolder(media);
+  const markdownPath = writeToVault(md, filename, config, subfolder);
 
   return { filename, markdownPath };
 }
