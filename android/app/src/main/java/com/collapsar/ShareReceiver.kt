@@ -2,11 +2,9 @@ package com.collapsar
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.app.DownloadManager
-import android.content.BroadcastReceiver
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
@@ -31,7 +29,7 @@ import kotlin.concurrent.thread
 
 class ShareReceiver : Activity() {
 
-    private val CURRENT_VERSION = 6
+    private val CURRENT_VERSION = 7
     private var backendBase = "http://192.168.0.104:3009"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -44,7 +42,13 @@ class ShareReceiver : Activity() {
                 showMinimal("📥 暂存中...")
                 handleShare(intent)
             } else {
-                showMainScreen()
+                // 检查剪贴板是否有链接
+                val clipUrl = getClipboardUrl()
+                if (clipUrl != null) {
+                    showClipDetected(clipUrl)
+                } else {
+                    showMainScreen()
+                }
                 checkForUpdate()
             }
         } catch (e: Exception) {
@@ -484,6 +488,142 @@ class ShareReceiver : Activity() {
     private fun loadBackendUrl(): String {
         return getSharedPreferences("collapsar", MODE_PRIVATE)
             .getString("backend", "http://192.168.0.104:3009") ?: "http://192.168.0.104:3009"
+    }
+
+    // ==================== 剪贴板检测 ====================
+
+    private fun getClipboardUrl(): String? {
+        return try {
+            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return null
+            val clip = cm.primaryClip ?: return null
+            if (clip.itemCount == 0) return null
+            val text = clip.getItemAt(0).text?.toString()?.trim() ?: return null
+            // 提取 URL
+            if (text.startsWith("http://") || text.startsWith("https://")) return text
+            val match = Regex("https?://[^\\s]+").find(text)
+            match?.value
+        } catch (_: Exception) { null }
+    }
+
+    private fun showClipDetected(clipUrl: String) {
+        val host = try { java.net.URI(clipUrl).host } catch (_: Exception) { clipUrl }
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.rgb(0x0d, 0x0d, 0x1a))
+            setPadding(0, 0, 0, 0)
+        }
+
+        // 标题
+        root.addView(TextView(this).apply {
+            text = "🔗"
+            textSize = 48f; gravity = Gravity.CENTER
+            setPadding(0, 80, 0, 0)
+        })
+        root.addView(TextView(this).apply {
+            text = "检测到链接"
+            textSize = 20f
+            setTextColor(Color.rgb(0x4a, 0xde, 0x80))
+            gravity = Gravity.CENTER
+            setPadding(0, 12, 0, 4)
+        })
+
+        // 来源域名
+        root.addView(TextView(this).apply {
+            text = host
+            textSize = 16f
+            setTextColor(Color.rgb(0xe2, 0xa0, 0x3f))
+            gravity = Gravity.CENTER
+            setPadding(24, 16, 24, 4)
+            setBackgroundColor(Color.rgb(0x18, 0x18, 0x2a))
+        })
+
+        // URL 预览
+        root.addView(TextView(this).apply {
+            text = if (clipUrl.length > 50) clipUrl.take(50) + "..." else clipUrl
+            textSize = 12f
+            setTextColor(Color.rgb(0x88, 0x88, 0x88))
+            gravity = Gravity.CENTER
+            setPadding(24, 4, 24, 20)
+        })
+
+        // 标题输入
+        val titleInput = EditText(this).apply {
+            hint = "标题（可选）"
+            setHintTextColor(Color.rgb(0x55, 0x55, 0x55))
+            textSize = 14f
+            setTextColor(Color.rgb(0xc0, 0xc0, 0xd0))
+            setBackgroundColor(Color.rgb(0x12, 0x12, 0x24))
+            setPadding(16, 12, 16, 12)
+            layoutParams = LinearLayout.LayoutParams(
+                (resources.displayMetrics.widthPixels * 0.8).toInt(),
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        root.addView(titleInput)
+
+        // 按钮
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, 16, 0, 0)
+        }
+        btnRow.addView(TextView(this).apply {
+            text = "🚀 一键收藏"
+            textSize = 16f; setTextColor(Color.WHITE)
+            setBackgroundColor(Color.rgb(0x7c, 0x3a, 0xed))
+            setPadding(32, 14, 32, 14)
+            setOnClickListener {
+                thread {
+                    try {
+                        val payload = org.json.JSONObject().apply {
+                            put("url", clipUrl)
+                            val t = titleInput.text.toString().trim()
+                            if (t.isNotBlank()) put("title", t)
+                        }.toString()
+                        val conn = java.net.URL("$backendBase/api/clip").openConnection() as java.net.HttpURLConnection
+                        conn.requestMethod = "POST"
+                        conn.setRequestProperty("Content-Type", "application/json")
+                        conn.doOutput = true
+                        conn.connectTimeout = 5000; conn.readTimeout = 5000
+                        conn.outputStream.write(payload.toByteArray())
+                        val ok = conn.responseCode in 200..299
+                        conn.disconnect()
+                        runOnUiThread {
+                            if (ok) showMinimalResult("✅\n已收藏到 Obsidian")
+                            else showMinimalResult("❌\n收藏失败")
+                        }
+                    } catch (_: Exception) {
+                        runOnUiThread { showMinimalResult("❌\n网络错误") }
+                    }
+                }
+            }
+        })
+        btnRow.addView(TextView(this).apply {
+            text = "  查看队列"
+            textSize = 14f
+            setTextColor(Color.rgb(0x88, 0x88, 0x88))
+            setPadding(20, 8, 8, 8)
+            setOnClickListener { showMainScreen() }
+        })
+        root.addView(btnRow)
+
+        // 刷新按钮
+        root.addView(TextView(this).apply {
+            text = "重新检测剪贴板"
+            textSize = 12f
+            setTextColor(Color.rgb(0x55, 0x55, 0x55))
+            gravity = Gravity.CENTER
+            setPadding(0, 24, 0, 0)
+            setOnClickListener {
+                val url = getClipboardUrl()
+                if (url != null) showClipDetected(url)
+                else showMainScreen()
+            }
+        })
+
+        setContentView(root)
     }
 
     // ==================== UI 辅助 ====================

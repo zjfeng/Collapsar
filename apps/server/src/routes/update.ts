@@ -6,8 +6,8 @@ const APK_PATH = join(import.meta.dirname, "..", "..", "..", "..", "android", "a
 
 export async function updateRoute(app: FastifyInstance): Promise<void> {
   app.get("/api/update", async (_request, _reply) => {
-    const versionCode = 6;
-    const versionName = "1.6.0";
+    const versionCode = 7;
+    const versionName = "1.7.0";
     const apkExists = existsSync(APK_PATH);
 
     return {
