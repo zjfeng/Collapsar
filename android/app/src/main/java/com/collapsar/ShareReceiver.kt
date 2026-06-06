@@ -144,12 +144,6 @@ class ShareReceiver : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, 16, 0, 0)
         }
-        bar.addView(makeButton("⚙️ 设置", Color.rgb(0x66, 0x66, 0x66)) {
-            startActivity(Intent(this, SettingsActivity::class.java))
-        })
-        bar.addView(View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(12, 1)
-        })
         bar.addView(makeButton("✕ 关闭", Color.TRANSPARENT) { finish() })
         root.addView(bar)
 
