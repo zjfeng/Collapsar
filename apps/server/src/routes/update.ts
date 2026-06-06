@@ -7,8 +7,8 @@ const APK_PATH = join(import.meta.dirname, "..", "..", "..", "..", "android", "a
 export async function updateRoute(app: FastifyInstance): Promise<void> {
   // 版本信息
   app.get("/api/update", async (_request, _reply) => {
-    const versionCode = 3; // 手动递增
-    const versionName = "1.3.0";
+    const versionCode = 5; // 手动递增
+    const versionName = "1.5.0";
     const apkExists = existsSync(APK_PATH);
 
     return {
