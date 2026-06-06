@@ -31,7 +31,7 @@ import kotlin.concurrent.thread
 
 class ShareReceiver : Activity() {
 
-    private val CURRENT_VERSION = 5
+    private val CURRENT_VERSION = 6
     private var backendBase = "http://192.168.0.104:3009"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -86,7 +86,14 @@ class ShareReceiver : Activity() {
             textSize = 20f
             setTextColor(Color.rgb(0xe2, 0xa0, 0x3f))
             gravity = Gravity.CENTER
-            setPadding(0, 8, 0, 2)
+            setPadding(0, 8, 0, 0)
+        })
+        header.addView(TextView(this).apply {
+            text = "信息坍缩 · 收入 Obsidian"
+            textSize = 12f
+            setTextColor(Color.rgb(0x7c, 0x3a, 0xed))
+            gravity = Gravity.CENTER
+            setPadding(0, 2, 0, 8)
         })
         header.addView(TextView(this).apply {
             text = backendBase

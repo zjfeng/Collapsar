@@ -5,10 +5,9 @@ import { join } from "node:path";
 const APK_PATH = join(import.meta.dirname, "..", "..", "..", "..", "android", "app", "build", "outputs", "apk", "debug", "app-debug.apk");
 
 export async function updateRoute(app: FastifyInstance): Promise<void> {
-  // 版本信息
   app.get("/api/update", async (_request, _reply) => {
-    const versionCode = 5; // 手动递增
-    const versionName = "1.5.0";
+    const versionCode = 6;
+    const versionName = "1.6.0";
     const apkExists = existsSync(APK_PATH);
 
     return {
@@ -19,7 +18,6 @@ export async function updateRoute(app: FastifyInstance): Promise<void> {
     };
   });
 
-  // APK 下载
   app.get("/api/update/download", async (_request, reply) => {
     if (!existsSync(APK_PATH)) {
       return reply.status(404).send({ error: "APK not found" });
