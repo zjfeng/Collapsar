@@ -29,7 +29,7 @@ import kotlin.concurrent.thread
 
 class ShareReceiver : Activity() {
 
-    private val CURRENT_VERSION = 9
+    private val CURRENT_VERSION = 10
     private var backendBase = "http://192.168.0.104:3009"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -351,7 +351,7 @@ class ShareReceiver : Activity() {
                 val item = items.getJSONObject(i)
                 val result = try {
                     when (item.getString("type")) {
-                        "url" -> trySendUrl(item.getString("text"), item.optString("title"))
+                        "url" -> { val raw = item.getString("text"); val u = extractUrl(raw) ?: raw; trySendUrl(u, item.optString("title")) }
                         "image" -> tryUploadStored(item.getString("imagePath"))
                         else -> Pair(false, "未知类型")
                     }
