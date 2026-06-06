@@ -1,0 +1,11 @@
+{
+  "name": "collapsar",
+  "private": true,
+  "scripts": {
+    "dev:server": "pnpm --filter @collapsar/server dev",
+    "dev:pwa": "pnpm --filter @collapsar/pwa dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

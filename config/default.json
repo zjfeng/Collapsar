@@ -1,0 +1,10 @@
+{
+  "vault": {
+    "path": "~/Documents/Obsidian/MyVault",
+    "inbox": "收件箱",
+    "assets": "收件箱/assets"
+  },
+  "server": {
+    "port": 3009
+  }
+}
