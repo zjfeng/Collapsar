@@ -1,10 +1,12 @@
 import Fastify from "fastify";
+import multipart from "@fastify/multipart";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { loadConfig } from "@collapsar/shared";
 import { closeBrowser } from "@collapsar/screenshotter";
 import { healthRoute } from "./routes/health.js";
 import { clipRoute } from "./routes/clip.js";
+import { uploadRoute } from "./routes/upload.js";
 
 const config = loadConfig();
 
@@ -33,9 +35,13 @@ app.setErrorHandler((error, _request, reply) => {
   });
 });
 
+// 注册 multipart 插件（用于图片上传）
+await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } });
+
 // 注册路由
 await app.register(healthRoute);
 await app.register(clipRoute, { config });
+await app.register(uploadRoute, { config });
 
 // 优雅退出
 process.on("SIGINT", async () => {
