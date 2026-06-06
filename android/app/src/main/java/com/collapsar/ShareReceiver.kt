@@ -34,14 +34,24 @@ class ShareReceiver : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        val action = intent?.action
-        if (action == Intent.ACTION_SEND || action == Intent.ACTION_SEND_MULTIPLE) {
-            // 从分享菜单进入 → 暂存
-            showMinimal("📥 暂存中...")
-            handleShare(intent)
-        } else {
-            // 从桌面图标进入 → 队列管理
-            showQueueManager()
+        try {
+            val action = intent?.action
+            if (action == Intent.ACTION_SEND || action == Intent.ACTION_SEND_MULTIPLE) {
+                showMinimal("📥 暂存中...")
+                handleShare(intent)
+            } else {
+                showQueueManager()
+            }
+        } catch (e: Exception) {
+            // 崩溃时显示错误信息
+            setContentView(TextView(this).apply {
+                text = "❌ 出错\n${e.javaClass.simpleName}\n${e.message ?: ""}"
+                textSize = 14f
+                setTextColor(Color.parseColor("#f87171"))
+                gravity = Gravity.CENTER
+                setBackgroundColor(Color.parseColor("#1a1a2e"))
+                setPadding(40, 40, 40, 40)
+            })
         }
     }
 
