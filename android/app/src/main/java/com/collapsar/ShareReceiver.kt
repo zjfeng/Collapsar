@@ -29,7 +29,7 @@ import kotlin.concurrent.thread
 
 class ShareReceiver : Activity() {
 
-    private val CURRENT_VERSION = 8
+    private val CURRENT_VERSION = 9
     private var backendBase = "http://192.168.0.104:3009"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -306,11 +306,15 @@ class ShareReceiver : Activity() {
             intent.getParcelableExtra(Intent.EXTRA_STREAM)
         }
 
+        // 提取纯 URL
+        val cleanUrl = extractUrl(text ?: "")
+        val itemTitle = title ?: ""
+
         thread {
             var sent = false
             try {
                 sent = if (imageUri != null) tryUpload(imageUri)
-                        else if (!text.isNullOrBlank()) trySendUrl(text, title).first
+                        else if (cleanUrl != null) trySendUrl(cleanUrl, itemTitle).first
                         else false
             } catch (_: Exception) {}
 
@@ -320,8 +324,8 @@ class ShareReceiver : Activity() {
                 // 存队列
                 val item = JSONObject().apply {
                     put("type", if (imageUri != null) "image" else "url")
-                    put("text", text ?: "")
-                    put("title", title ?: "")
+                    put("text", cleanUrl ?: text ?: "")
+                    put("title", itemTitle)
                     put("timestamp", System.currentTimeMillis())
                     if (imageUri != null) {
                         put("imagePath", saveImageLocally(imageUri) ?: "")
@@ -505,6 +509,12 @@ class ShareReceiver : Activity() {
     }
 
     // ==================== 剪贴板检测 ====================
+
+    private fun extractUrl(text: String): String? {
+        if (text.startsWith("http://") || text.startsWith("https://")) return text
+        val match = Regex("https?://[^\\s]+").find(text)
+        return match?.value
+    }
 
     private fun getClipboardUrl(): String? {
         return try {
