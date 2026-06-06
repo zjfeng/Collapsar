@@ -29,7 +29,7 @@ import kotlin.concurrent.thread
 
 class ShareReceiver : Activity() {
 
-    private val CURRENT_VERSION = 11
+    private val CURRENT_VERSION = 12
     private var backendBase = "http://192.168.0.104:3009"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -65,6 +65,8 @@ class ShareReceiver : Activity() {
 
     // ==================== 主界面 ====================
 
+    private var serverOnline = false
+
     private fun showMainScreen() {
         val count = getQueueSize()
 
@@ -99,17 +101,40 @@ class ShareReceiver : Activity() {
             gravity = Gravity.CENTER
             setPadding(0, 2, 0, 8)
         })
-        header.addView(TextView(this).apply {
+        // 服务状态行
+        val statusRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        val dot = TextView(this).apply {
+            text = "⚫"
+            textSize = 10f
+            setPadding(0, 0, 6, 0)
+        }
+        statusRow.addView(dot)
+        statusRow.addView(TextView(this).apply {
             text = backendBase
             textSize = 10f
             setTextColor(Color.rgb(0x55, 0x55, 0x55))
-            gravity = Gravity.CENTER
         })
+        header.addView(statusRow)
         root.addView(header)
+
+        // 后台 ping 服务
+        thread {
+            serverOnline = try {
+                val conn = URL("$backendBase/api/health").openConnection() as HttpURLConnection
+                conn.connectTimeout = 2000; conn.readTimeout = 2000
+                val ok = conn.responseCode == 200
+                conn.disconnect(); ok
+            } catch (_: Exception) { false }
+            runOnUiThread {
+                dot.text = if (serverOnline) "🟢" else "🔴"
+            }
+        }
 
         // === 内容区域 ===
         if (count > 0) {
-            // 队列操作栏
             val actionBar = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -183,6 +208,13 @@ class ShareReceiver : Activity() {
             setBackgroundColor(Color.rgb(0x12, 0x12, 0x24))
             setPadding(0, 12, 0, 20)
         }
+        footer.addView(TextView(this).apply {
+            text = "📝 笔记"
+            textSize = 14f
+            setTextColor(Color.rgb(0xc4, 0xb5, 0xfd))
+            setPadding(24, 10, 24, 10)
+            setOnClickListener { showNoteDialog() }
+        })
         footer.addView(TextView(this).apply {
             text = "关闭"
             textSize = 14f
@@ -319,6 +351,7 @@ class ShareReceiver : Activity() {
             } catch (_: Exception) {}
 
             if (sent) {
+                if (cleanUrl != null) markClipped(cleanUrl)
                 showMinimalResult("✅\n已收藏到 Obsidian")
             } else {
                 // 存队列
@@ -351,7 +384,17 @@ class ShareReceiver : Activity() {
                 val item = items.getJSONObject(i)
                 val result = try {
                     when (item.getString("type")) {
-                        "url" -> { val raw = item.getString("text"); val u = extractUrl(raw) ?: raw; trySendUrl(u, item.optString("title")) }
+                        "url" -> {
+                            val raw = item.getString("text")
+                            val u = extractUrl(raw) ?: raw
+                            if (isDuplicate(u)) {
+                                Pair(true, "已收藏")  // 去重，跳过
+                            } else {
+                                val r = trySendUrl(u, item.optString("title"))
+                                if (r.first) markClipped(u)
+                                r
+                            }
+                        }
                         "image" -> tryUploadStored(item.getString("imagePath"))
                         else -> Pair(false, "未知类型")
                     }
@@ -508,6 +551,71 @@ class ShareReceiver : Activity() {
             .getString("backend", "http://192.168.0.104:3009") ?: "http://192.168.0.104:3009"
     }
 
+    // ==================== 快速笔记 ====================
+
+    private fun showNoteDialog() {
+        val input = EditText(this).apply {
+            hint = "写点什么..."
+            setHintTextColor(Color.rgb(0x55, 0x55, 0x55))
+            textSize = 15f
+            setTextColor(Color.rgb(0xc0, 0xc0, 0xd0))
+            setBackgroundColor(Color.rgb(0x0d, 0x0d, 0x1a))
+            setPadding(20, 16, 20, 16)
+            minLines = 3
+            gravity = Gravity.TOP
+        }
+        AlertDialog.Builder(this)
+            .setTitle("📝 快速笔记")
+            .setView(input)
+            .setPositiveButton("保存") { _, _ ->
+                val text = input.text.toString().trim()
+                if (text.isNotBlank()) {
+                    thread {
+                        try {
+                            val payload = JSONObject().apply { put("text", text) }.toString()
+                            val conn = URL("$backendBase/api/note").openConnection() as HttpURLConnection
+                            conn.requestMethod = "POST"
+                            conn.setRequestProperty("Content-Type", "application/json")
+                            conn.doOutput = true
+                            conn.connectTimeout = 5000; conn.readTimeout = 5000
+                            conn.outputStream.write(payload.toByteArray())
+                            val ok = conn.responseCode in 200..299
+                            conn.disconnect()
+                            runOnUiThread {
+                                Toast.makeText(this, if (ok) "已保存" else "保存失败", Toast.LENGTH_SHORT).show()
+                            }
+                        } catch (_: Exception) {
+                            runOnUiThread {
+                                Toast.makeText(this, "网络错误，请稍后重试", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    // ==================== 去重 ====================
+
+    private fun isDuplicate(url: String): Boolean {
+        val set = getClippedUrls()
+        return set.contains(url) || set.contains(url.removeSuffix("/"))
+    }
+
+    private fun markClipped(url: String) {
+        val set = getClippedUrls().toMutableSet()
+        set.add(url)
+        set.add(url.removeSuffix("/"))
+        getSharedPreferences("collapsar", MODE_PRIVATE)
+            .edit().putStringSet("clipped_urls", set).apply()
+    }
+
+    private fun getClippedUrls(): Set<String> {
+        return getSharedPreferences("collapsar", MODE_PRIVATE)
+            .getStringSet("clipped_urls", emptySet()) ?: emptySet()
+    }
+
     // ==================== 剪贴板检测 ====================
 
     private fun extractUrl(text: String): String? {
@@ -614,6 +722,7 @@ class ShareReceiver : Activity() {
                         conn.outputStream.write(payload.toByteArray())
                         val ok = conn.responseCode in 200..299
                         conn.disconnect()
+                        if (ok) markClipped(clipUrl)
                         runOnUiThread {
                             if (ok) showMinimalResult("✅\n已收藏到 Obsidian")
                             else showMinimalResult("❌\n收藏失败")
