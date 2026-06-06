@@ -50,6 +50,11 @@ process.on("SIGTERM", async () => {
   process.exit(0);
 });
 
+// 防止 Puppeteer 清理错误导致进程崩溃
+process.on("unhandledRejection", (reason) => {
+  app.log.error({ err: reason }, "Unhandled rejection");
+});
+
 try {
   await app.listen({ port: config.server.port, host: "0.0.0.0" });
   console.log(`Collapsar server running on http://localhost:${config.server.port}`);
