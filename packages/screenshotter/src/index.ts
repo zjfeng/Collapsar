@@ -28,6 +28,8 @@ export async function fetchPage(url: string): Promise<FetchResult> {
   const page = await browser.newPage();
 
   try {
+    page.on("error", () => {}); // 静默处理页面崩溃
+
     await page.setViewport({ width: 1280, height: 900 });
     await page.goto(url, {
       waitUntil: "networkidle2",
@@ -55,6 +57,8 @@ export async function takeScreenshot(
   const page = await browser.newPage();
 
   try {
+    page.on("error", () => {}); // 静默处理页面崩溃
+
     await page.setViewport({ width: 1280, height: 900 });
     await page.goto(url, {
       waitUntil: "networkidle2",
