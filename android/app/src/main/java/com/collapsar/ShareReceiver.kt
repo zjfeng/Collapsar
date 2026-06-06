@@ -7,11 +7,20 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
-import android.widget.TextView
 import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
 import android.graphics.Color
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
 import java.io.InputStream
+import java.net.ConnectException
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
 import kotlin.concurrent.thread
 
@@ -19,30 +28,24 @@ class ShareReceiver : Activity() {
 
     // TODO: 修改为你的实际后端地址
     private val BACKEND_BASE = "http://192.168.0.104:3009"
+    private val PREFS_NAME = "collapsar_queue"
+    private val KEY_QUEUE = "pending_items"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // 透明背景，显示确认文字
-        val tv = TextView(this).apply {
-            text = "📥 正在收藏..."
-            textSize = 18f
-            setTextColor(Color.parseColor("#c0c0d0"))
-            gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#cc1a1a2e"))
-        }
-        setContentView(tv)
-
-        when (intent?.action) {
-            Intent.ACTION_SEND -> handleShare(intent)
-            Intent.ACTION_SEND_MULTIPLE -> handleShare(intent)
-            else -> {
-                // 从桌面图标启动，显示就绪后自动关闭
-                tv.text = "📥\nCollapsar 已就绪\n\n分享链接或图片时\n选择 Collapsar 即可"
-                Handler(Looper.getMainLooper()).postDelayed({ finish() }, 2000)
-            }
+        val action = intent?.action
+        if (action == Intent.ACTION_SEND || action == Intent.ACTION_SEND_MULTIPLE) {
+            // 从分享菜单进入 → 暂存
+            showMinimal("📥 暂存中...")
+            handleShare(intent)
+        } else {
+            // 从桌面图标进入 → 队列管理
+            showQueueManager()
         }
     }
+
+    // ==================== 分享接收 ====================
 
     private fun handleShare(intent: Intent) {
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)
@@ -55,50 +58,231 @@ class ShareReceiver : Activity() {
 
         thread {
             try {
+                // 先尝试直接发送
+                var sent = false
                 if (imageUri != null) {
-                    uploadImage(imageUri)
+                    sent = tryUpload(imageUri)
                 } else if (!text.isNullOrBlank()) {
-                    sendUrl(text, title)
-                } else {
-                    showResult(false)
-                    return@thread
+                    sent = trySendUrl(text, title)
                 }
-                showResult(true)
+
+                if (sent) {
+                    showMinimalResult("✅\n已收藏到 Obsidian", true)
+                } else {
+                    // 暂存到本地队列
+                    val item = JSONObject().apply {
+                        put("type", if (imageUri != null) "image" else "url")
+                        put("text", text ?: "")
+                        put("title", title ?: "")
+                        put("timestamp", System.currentTimeMillis())
+                        if (imageUri != null) {
+                            val savedPath = saveImageLocally(imageUri)
+                            put("imagePath", savedPath ?: "")
+                        }
+                    }
+                    addToQueue(item)
+                    showMinimalResult("📦\n已暂存\n(${getQueueSize()} 条待推送)", true)
+                }
             } catch (e: Exception) {
-                showResult(false)
+                showMinimalResult("❌\n失败", false)
             }
         }
     }
 
-    private fun sendUrl(text: String, title: String?) {
-        val payload = buildString {
-            append("{")
-            append("\"url\":\"${text.replace("\"", "\\\"")}\"")
-            if (!title.isNullOrBlank()) {
-                append(",\"title\":\"${title.replace("\"", "\\\"")}\"")
-            }
-            append("}")
+    // ==================== 队列管理界面 ====================
+
+    private fun showQueueManager() {
+        val count = getQueueSize()
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#1a1a2e"))
+            setPadding(40, 60, 40, 40)
+            gravity = Gravity.CENTER
         }
 
-        val conn = URL("$BACKEND_BASE/api/clip").openConnection() as HttpURLConnection
-        conn.requestMethod = "POST"
-        conn.setRequestProperty("Content-Type", "application/json")
-        conn.doOutput = true
-        conn.outputStream.write(payload.toByteArray())
-        conn.responseCode // trigger request
-        conn.disconnect()
+        val icon = TextView(this).apply {
+            text = if (count > 0) "📦" else "📥"
+            textSize = 48f
+            gravity = Gravity.CENTER
+        }
+        root.addView(icon)
+
+        val title = TextView(this).apply {
+            text = if (count > 0) "$count 条待推送" else "Collapsar"
+            textSize = 22f
+            setTextColor(Color.parseColor("#e2a03f"))
+            gravity = Gravity.CENTER
+            setPadding(0, 16, 0, 8)
+        }
+        root.addView(title)
+
+        val hint = TextView(this).apply {
+            text = if (count > 0) "点击下方按钮推送到 Obsidian" else "分享链接或图片时选择 Collapsar\n内容会暂存并在此推送"
+            textSize = 14f
+            setTextColor(Color.parseColor("#a0a0b0"))
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, 24)
+        }
+        root.addView(hint)
+
+        if (count > 0) {
+            val pushBtn = Button(this).apply {
+                text = "🚀 推送全部到 Obsidian"
+                textSize = 16f
+                setTextColor(Color.WHITE)
+                setBackgroundColor(Color.parseColor("#7c3aed"))
+                setPadding(24, 16, 24, 16)
+                setOnClickListener { pushAll() }
+            }
+            root.addView(pushBtn)
+
+            // 队列详情
+            val detail = TextView(this).apply {
+                textSize = 12f
+                setTextColor(Color.parseColor("#666"))
+                gravity = Gravity.CENTER
+                setPadding(0, 16, 0, 0)
+                text = buildQueuePreview()
+            }
+            root.addView(detail)
+        }
+
+        // 关闭按钮
+        val closeBtn = Button(this).apply {
+            text = "关闭"
+            textSize = 14f
+            setTextColor(Color.parseColor("#888"))
+            setBackgroundColor(Color.TRANSPARENT)
+            setPadding(24, 16, 24, 16)
+            setOnClickListener { finish() }
+        }
+        root.addView(closeBtn)
+
+        setContentView(root)
     }
 
-    private fun uploadImage(uri: Uri) {
-        val input: InputStream = contentResolver.openInputStream(uri) ?: throw Exception("无法读取图片")
-        val bytes = input.use { it.readBytes() }
-        val filename = getFileName(uri)
+    private fun pushAll() {
+        val items = getQueue()
+        if (items.length() == 0) return
 
-        val boundary = "CollapsarBoundary${System.currentTimeMillis()}"
-        val conn = URL("$BACKEND_BASE/api/upload").openConnection() as HttpURLConnection
-        conn.requestMethod = "POST"
-        conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
-        conn.doOutput = true
+        // 更新 UI
+        setContentView(TextView(this).apply {
+            text = "⏳\n推送中 (0/${items.length()})"
+            textSize = 18f
+            setTextColor(Color.parseColor("#c0c0d0"))
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#cc1a1a2e"))
+        })
+
+        thread {
+            var success = 0
+            val failed = JSONArray()
+
+            for (i in 0 until items.length()) {
+                val item = items.getJSONObject(i)
+                val ok = try {
+                    when (item.getString("type")) {
+                        "url" -> trySendUrl(item.getString("text"), item.optString("title"))
+                        "image" -> tryUploadStored(item.getString("imagePath"))
+                        else -> false
+                    }
+                } catch (e: Exception) {
+                    false
+                }
+
+                if (ok) success++ else failed.put(item)
+
+                val progress = i + 1
+                runOnUiThread {
+                    setContentView(TextView(this).apply {
+                        text = "⏳\n推送中 ($progress/${items.length()})"
+                        textSize = 18f
+                        setTextColor(Color.parseColor("#c0c0d0"))
+                        gravity = Gravity.CENTER
+                        setBackgroundColor(Color.parseColor("#cc1a1a2e"))
+                    })
+                }
+            }
+
+            // 更新队列
+            saveQueue(failed)
+
+            runOnUiThread {
+                setContentView(TextView(this).apply {
+                    text = if (failed.length() == 0)
+                        "✅\n全部推送成功 ($success 条)"
+                    else
+                        "⚠️\n成功 $success / ${items.length()}\n${failed.length()} 条失败，已保留"
+                    textSize = 16f
+                    setTextColor(Color.parseColor("#c0c0d0"))
+                    gravity = Gravity.CENTER
+                    setBackgroundColor(Color.parseColor("#cc1a1a2e"))
+                })
+                Handler(Looper.getMainLooper()).postDelayed({
+                    showQueueManager()
+                }, 2500)
+            }
+        }
+    }
+
+    // ==================== 网络发送 ====================
+
+    private fun trySendUrl(text: String, title: String?): Boolean {
+        return try {
+            val payload = JSONObject().apply {
+                put("url", text)
+                if (!title.isNullOrBlank()) put("title", title)
+            }.toString()
+
+            val conn = (URL("$BACKEND_BASE/api/clip").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                setRequestProperty("Content-Type", "application/json")
+                doOutput = true
+                connectTimeout = 5000
+                readTimeout = 5000
+                outputStream.write(payload.toByteArray())
+            }
+            val ok = conn.responseCode in 200..299
+            conn.disconnect()
+            ok
+        } catch (e: ConnectException) { false
+        } catch (e: SocketTimeoutException) { false
+        } catch (e: Exception) { false }
+    }
+
+    private fun tryUpload(uri: Uri): Boolean {
+        return try {
+            val input: InputStream = contentResolver.openInputStream(uri) ?: return false
+            val bytes = input.use { it.readBytes() }
+            doUpload(bytes, getFileName(uri))
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun tryUploadStored(imagePath: String): Boolean {
+        return try {
+            val file = File(filesDir, imagePath)
+            if (!file.exists()) return false
+            val bytes = file.readBytes()
+            val ok = doUpload(bytes, file.name)
+            if (ok) file.delete()
+            ok
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun doUpload(bytes: ByteArray, filename: String): Boolean {
+        val boundary = "Collapsar${System.currentTimeMillis()}"
+        val conn = (URL("$BACKEND_BASE/api/upload").openConnection() as HttpURLConnection).apply {
+            requestMethod = "POST"
+            setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+            doOutput = true
+            connectTimeout = 5000
+            readTimeout = 10000
+        }
 
         conn.outputStream.use { out ->
             out.write("--$boundary\r\n".toByteArray())
@@ -107,8 +291,23 @@ class ShareReceiver : Activity() {
             out.write(bytes)
             out.write("\r\n--$boundary--\r\n".toByteArray())
         }
-        conn.responseCode
+        val ok = conn.responseCode in 200..299
         conn.disconnect()
+        return ok
+    }
+
+    // ==================== 本地存储 ====================
+
+    private fun saveImageLocally(uri: Uri): String? {
+        return try {
+            val input = contentResolver.openInputStream(uri) ?: return null
+            val bytes = input.use { it.readBytes() }
+            val filename = "img_${System.currentTimeMillis()}.png"
+            File(filesDir, filename).writeBytes(bytes)
+            filename
+        } catch (e: Exception) {
+            null
+        }
     }
 
     private fun getFileName(uri: Uri): String {
@@ -121,19 +320,65 @@ class ShareReceiver : Activity() {
         return "screenshot.png"
     }
 
-    private fun showResult(success: Boolean) {
-        Handler(Looper.getMainLooper()).post {
-            val tv = findViewById<TextView>(android.R.id.content)
-            if (tv != null) {
-                if (success) {
-                    tv.text = "✅\n已收藏到 Obsidian"
-                } else {
-                    tv.text = "❌\n收藏失败"
-                }
+    // ==================== 队列管理 ====================
+
+    private fun addToQueue(item: JSONObject) {
+        val queue = getQueue()
+        queue.put(item)
+        saveQueue(queue)
+    }
+
+    private fun getQueue(): JSONArray {
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        val json = prefs.getString(KEY_QUEUE, "[]") ?: "[]"
+        return try { JSONArray(json) } catch (e: Exception) { JSONArray() }
+    }
+
+    private fun saveQueue(queue: JSONArray) {
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+        prefs.edit().putString(KEY_QUEUE, queue.toString()).apply()
+    }
+
+    private fun getQueueSize(): Int = getQueue().length()
+
+    private fun buildQueuePreview(): String {
+        val items = getQueue()
+        if (items.length() == 0) return ""
+        val sb = StringBuilder()
+        for (i in 0 until minOf(items.length(), 5)) {
+            val item = items.getJSONObject(i)
+            val text = item.optString("text", "").take(40)
+            val type = if (item.getString("type") == "image") "📷" else "🔗"
+            sb.append("$type $text\n")
+        }
+        if (items.length() > 5) sb.append("... 还有 ${items.length() - 5} 条")
+        return sb.toString()
+    }
+
+    // ==================== UI 辅助 ====================
+
+    private fun showMinimal(msg: String) {
+        setContentView(TextView(this).apply {
+            text = msg
+            textSize = 18f
+            setTextColor(Color.parseColor("#c0c0d0"))
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.parseColor("#cc1a1a2e"))
+        })
+    }
+
+    private fun showMinimalResult(msg: String, autoClose: Boolean) {
+        runOnUiThread {
+            setContentView(TextView(this).apply {
+                text = msg
+                textSize = 18f
+                setTextColor(Color.parseColor("#c0c0d0"))
+                gravity = Gravity.CENTER
+                setBackgroundColor(Color.parseColor("#cc1a1a2e"))
+            })
+            if (autoClose) {
+                Handler(Looper.getMainLooper()).postDelayed({ finish() }, 2000)
             }
-            Handler(Looper.getMainLooper()).postDelayed({
-                finish()
-            }, 2000)
         }
     }
 }
