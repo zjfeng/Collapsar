@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Collapsar 黑洞图标 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- 事件视界（中心黑洞） -->
+    <path
+        android:fillColor="#0a0a0f"
+        android:pathData="M54,54m-18,0a18,18 0,1 1,36 0a18,18 0,1 1,-36 0" />
+
+    <!-- 吸积环内圈 -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#7c3aed"
+        android:strokeWidth="2.5"
+        android:pathData="M54,54m-24,0a24,24 0,1 1,48 0a24,24 0,1 1,-48 0" />
+
+    <!-- 吸积环外圈（更淡） -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#7c3aed"
+        android:strokeWidth="1.2"
+        android:strokeAlpha="0.5"
+        android:pathData="M54,54m-30,0a30,30 0,1 1,60 0a30,30 0,1 1,-60 0" />
+
+    <!-- 吸积环 - 倾斜椭圆（上环） -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#a78bfa"
+        android:strokeWidth="3"
+        android:pathData="M24,44 Q39,34 54,38 Q69,34 84,44"
+        android:strokeAlpha="0.7" />
+
+    <!-- 吸积环 - 倾斜椭圆（下环） -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#7c3aed"
+        android:strokeWidth="3"
+        android:pathData="M24,64 Q39,74 54,70 Q69,74 84,64"
+        android:strokeAlpha="0.5" />
+
+    <!-- 信息粒子 - 被吸入的轨迹 -->
+    <path
+        android:fillColor="#c4b5fd"
+        android:pathData="M30,30m-1.5,0a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0" />
+    <path
+        android:fillColor="#a78bfa"
+        android:pathData="M75,25m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
+    <path
+        android:fillColor="#c4b5fd"
+        android:pathData="M80,58m-1.5,0a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0" />
+    <path
+        android:fillColor="#7c3aed"
+        android:pathData="M25,55m-1,0a1,1 0,1 1,2 0a1,1 0,1 1,-2 0" />
+
+    <!-- 光子环亮点 -->
+    <path
+        android:fillColor="#c4b5fd"
+        android:strokeColor="#a78bfa"
+        android:strokeWidth="1"
+        android:pathData="M36,38 Q38,36 40,38" />
+    <path
+        android:fillColor="#ddd6fe"
+        android:pathData="M66,36 Q68,34 70,37" />
+
+</vector>
