@@ -29,7 +29,7 @@ import kotlin.concurrent.thread
 
 class ShareReceiver : Activity() {
 
-    private val CURRENT_VERSION = 7
+    private val CURRENT_VERSION = 8
     private var backendBase = "http://192.168.0.104:3009"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -310,7 +310,7 @@ class ShareReceiver : Activity() {
             var sent = false
             try {
                 sent = if (imageUri != null) tryUpload(imageUri)
-                        else if (!text.isNullOrBlank()) trySendUrl(text, title)
+                        else if (!text.isNullOrBlank()) trySendUrl(text, title).first
                         else false
             } catch (_: Exception) {}
 
@@ -341,23 +341,29 @@ class ShareReceiver : Activity() {
 
         thread {
             var success = 0
+            var lastError = ""
             val failed = JSONArray()
             for (i in 0 until items.length()) {
                 val item = items.getJSONObject(i)
-                val ok = try {
+                val result = try {
                     when (item.getString("type")) {
                         "url" -> trySendUrl(item.getString("text"), item.optString("title"))
                         "image" -> tryUploadStored(item.getString("imagePath"))
-                        else -> false
+                        else -> Pair(false, "未知类型")
                     }
-                } catch (_: Exception) { false }
+                } catch (e: Exception) { Pair(false, e.message ?: "异常") }
 
-                if (ok) success++ else failed.put(item)
+                if (result.first) {
+                    success++
+                } else {
+                    lastError = result.second
+                    failed.put(item)
+                }
                 val p = i + 1
                 runOnUiThread {
                     setContentView(TextView(this).apply {
-                        text = "⏳ 推送中 ($p/${items.length()})\n\n成功 $success"
-                        textSize = 16f
+                        text = "⏳ 推送中 ($p/${items.length()})\n成功 $success / 失败 ${p - success}"
+                        textSize = 15f
                         setTextColor(Color.rgb(0xc0, 0xc0, 0xd0))
                         gravity = Gravity.CENTER
                         setBackgroundColor(Color.argb(0xcc, 0x1a, 0x1a, 0x2e))
@@ -369,20 +375,22 @@ class ShareReceiver : Activity() {
             runOnUiThread {
                 setContentView(TextView(this).apply {
                     text = if (failed.length() == 0)
-                        "✅ 全部成功 ($total 条)" else "⚠️ $success / $total 成功\n${failed.length()} 条失败已保留"
-                    textSize = 16f
+                        "✅ 全部成功 ($total 条)"
+                    else
+                        "⚠️ $success / $total 成功\n${failed.length()} 条失败已保留\n\n${lastError.take(60)}"
+                    textSize = 15f
                     setTextColor(Color.rgb(0xc0, 0xc0, 0xd0))
                     gravity = Gravity.CENTER
                     setBackgroundColor(Color.argb(0xcc, 0x1a, 0x1a, 0x2e))
                 })
-                Handler(Looper.getMainLooper()).postDelayed({ showMainScreen() }, 2500)
+                Handler(Looper.getMainLooper()).postDelayed({ showMainScreen() }, 3000)
             }
         }
     }
 
     // ==================== 网络 ====================
 
-    private fun trySendUrl(text: String, title: String?): Boolean {
+    private fun trySendUrl(text: String, title: String?): Pair<Boolean, String> {
         return try {
             val payload = JSONObject().apply {
                 put("url", text)
@@ -396,47 +404,53 @@ class ShareReceiver : Activity() {
                 outputStream.write(payload.toByteArray())
             }
             val ok = conn.responseCode in 200..299
-            conn.disconnect(); ok
-        } catch (_: ConnectException) { false
-        } catch (_: SocketTimeoutException) { false
-        } catch (_: Exception) { false }
+            val msg = if (ok) "" else "HTTP ${conn.responseCode}"
+            conn.disconnect()
+            Pair(ok, msg)
+        } catch (_: ConnectException) { Pair(false, "无法连接服务器 $backendBase") }
+        catch (_: SocketTimeoutException) { Pair(false, "连接超时") }
+        catch (e: Exception) { Pair(false, e.message ?: "网络错误") }
     }
 
     private fun tryUpload(uri: Uri): Boolean {
         return try {
             val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return false
-            doUpload(bytes, getFileName(uri))
+            doUpload(bytes, getFileName(uri)).first
         } catch (_: Exception) { false }
     }
 
-    private fun tryUploadStored(imagePath: String): Boolean {
-        if (imagePath.isBlank()) return false
+    private fun tryUploadStored(imagePath: String): Pair<Boolean, String> {
+        if (imagePath.isBlank()) return Pair(false, "图片路径为空")
         return try {
             val file = File(filesDir, imagePath)
-            if (!file.exists()) return false
-            val ok = doUpload(file.readBytes(), imagePath)
-            if (ok) file.delete(); ok
-        } catch (_: Exception) { false }
+            if (!file.exists()) return Pair(false, "图片文件不存在")
+            val (ok, msg) = doUpload(file.readBytes(), imagePath)
+            if (ok) file.delete()
+            Pair(ok, msg)
+        } catch (e: Exception) { Pair(false, e.message ?: "上传异常") }
     }
 
-    private fun doUpload(bytes: ByteArray, filename: String): Boolean {
-        val boundary = "Collapsar${System.currentTimeMillis()}"
-        val conn = (URL("$backendBase/api/upload").openConnection() as HttpURLConnection).apply {
-            requestMethod = "POST"
-            setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
-            doOutput = true
-            connectTimeout = 5000; readTimeout = 10000
-        }
-        conn.outputStream.use { out ->
-            out.write("--$boundary\r\n".toByteArray())
-            out.write("Content-Disposition: form-data; name=\"file\"; filename=\"$filename\"\r\n".toByteArray())
-            out.write("Content-Type: image/png\r\n\r\n".toByteArray())
-            out.write(bytes)
-            out.write("\r\n--$boundary--\r\n".toByteArray())
-        }
-        val ok = conn.responseCode in 200..299
-        conn.disconnect()
-        return ok
+    private fun doUpload(bytes: ByteArray, filename: String): Pair<Boolean, String> {
+        return try {
+            val boundary = "Collapsar${System.currentTimeMillis()}"
+            val conn = (URL("$backendBase/api/upload").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+                doOutput = true
+                connectTimeout = 5000; readTimeout = 10000
+            }
+            conn.outputStream.use { out ->
+                out.write("--$boundary\r\n".toByteArray())
+                out.write("Content-Disposition: form-data; name=\"file\"; filename=\"$filename\"\r\n".toByteArray())
+                out.write("Content-Type: image/png\r\n\r\n".toByteArray())
+                out.write(bytes)
+                out.write("\r\n--$boundary--\r\n".toByteArray())
+            }
+            val ok = conn.responseCode in 200..299
+            val msg = if (ok) "" else "HTTP ${conn.responseCode}"
+            conn.disconnect()
+            Pair(ok, msg)
+        } catch (e: Exception) { Pair(false, e.message ?: "上传失败") }
     }
 
     // ==================== 本地存储 ====================
