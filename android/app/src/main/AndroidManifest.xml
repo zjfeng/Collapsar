@@ -8,6 +8,7 @@
         android:allowBackup="true"
         android:label="Collapsar"
         android:supportsRtl="true"
+        android:usesCleartextTraffic="true"
         android:theme="@style/AppTheme">
 
         <activity
