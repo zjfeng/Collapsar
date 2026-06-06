@@ -29,7 +29,6 @@ function buildFrontmatter(fm: Frontmatter): string {
   lines.push(`updated: ${fm.updated}`);
   lines.push(`sources: [${fm.sources.map((s) => `"${s}"`).join(", ")}]`);
   lines.push(`tags: [${fm.tags.join(", ")}]`);
-  lines.push(`ingested: false`);
   lines.push(`media: ${fm.media}`);
   lines.push(`domain: ${fm.domain}`);
 
@@ -49,7 +48,7 @@ export function buildMarkdown(
 
   const fm: Frontmatter = {
     title,
-    type: "来源",
+    type: "",
     aliases: [],
     created: nowISO,
     updated: nowISO,
