@@ -17,16 +17,22 @@ export function loadConfig(configPath?: string): CollapsarConfig {
 }
 
 export function validateConfig(config: CollapsarConfig): void {
-  if (!config.vault?.path) {
+  if (!config.vault) {
+    throw new Error("config.vault 是必填项");
+  }
+  if (!config.vault.path) {
     throw new Error("config.vault.path 是必填项");
   }
-  if (!config.vault?.inbox) {
+  if (!config.vault.inbox) {
     throw new Error("config.vault.inbox 是必填项");
   }
-  if (!config.vault?.assets) {
+  if (!config.vault.assets) {
     throw new Error("config.vault.assets 是必填项");
   }
-  if (!config.server?.port || config.server.port < 1) {
+  if (!config.server) {
+    throw new Error("config.server 是必填项");
+  }
+  if (!config.server.port || config.server.port < 1) {
     throw new Error("config.server.port 必须是有效端口号");
   }
 }

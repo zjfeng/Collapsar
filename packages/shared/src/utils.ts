@@ -21,6 +21,8 @@ export function sanitizeFilename(title: string): string {
     .replace(/\s+/g, "-")           // 空格转短横线
     .replace(/-+/g, "-")            // 合并连续短横线
     .replace(/^\.+/, "")            // 去掉开头句点
+    .replace(/^-+/, "")             // 去掉开头短横线
+    .replace(/[.\s]+$/, "")         // 去掉末尾句点和空格
     .slice(0, 50)                   // 截断
     .replace(/-$/, "")              // 去掉末尾短横线
     || "untitled";                  // 空标题 fallback
@@ -38,12 +40,18 @@ export function formatTimestampFile(): string {
  */
 export function formatTimestampISO(): string {
   const now = new Date();
+  const y = now.getFullYear();
+  const mo = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const ss = String(now.getSeconds()).padStart(2, "0");
+  const ms = String(now.getMilliseconds()).padStart(3, "0");
   const offset = -now.getTimezoneOffset();
   const sign = offset >= 0 ? "+" : "-";
-  const hours = String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0");
-  const minutes = String(Math.abs(offset) % 60).padStart(2, "0");
-  const iso = now.toISOString().replace("Z", "");
-  return `${iso}${sign}${hours}:${minutes}`;
+  const oh = String(Math.floor(Math.abs(offset) / 60)).padStart(2, "0");
+  const om = String(Math.abs(offset) % 60).padStart(2, "0");
+  return `${y}-${mo}-${d}T${hh}:${mm}:${ss}.${ms}${sign}${oh}:${om}`;
 }
 
 /**
@@ -72,8 +80,12 @@ export function detectMediaType(urlString: string): MediaType {
       return "image";
     }
 
-    // 再检查是否是视频平台域名
-    if (VIDEO_DOMAINS.has(url.hostname.replace(/^www\./, ""))) {
+    // 再检查是否是视频平台域名（后缀匹配，覆盖子域名）
+    const hostname = url.hostname.replace(/^www\./, "");
+    if (VIDEO_DOMAINS.has(hostname) ||
+        hostname.endsWith(".youtube.com") ||
+        hostname.endsWith(".bilibili.com") ||
+        hostname.endsWith(".vimeo.com")) {
       return "video";
     }
 
