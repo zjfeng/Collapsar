@@ -47,9 +47,9 @@ class ShareReceiver : Activity() {
             setContentView(TextView(this).apply {
                 text = "❌ 出错\n${e.javaClass.simpleName}\n${e.message ?: ""}"
                 textSize = 14f
-                setTextColor(Color.parseColor("#f87171"))
+                setTextColor(Color.rgb(0xf8, 0x71, 0x71))
                 gravity = Gravity.CENTER
-                setBackgroundColor(Color.parseColor("#1a1a2e"))
+                setBackgroundColor(Color.rgb(0x1a, 0x1a, 0x2e))
                 setPadding(40, 40, 40, 40)
             })
         }
@@ -106,7 +106,7 @@ class ShareReceiver : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#1a1a2e"))
+            setBackgroundColor(Color.rgb(0x1a, 0x1a, 0x2e))
             setPadding(40, 60, 40, 40)
             gravity = Gravity.CENTER
         }
@@ -121,7 +121,7 @@ class ShareReceiver : Activity() {
         val title = TextView(this).apply {
             text = if (count > 0) "$count 条待推送" else "Collapsar"
             textSize = 22f
-            setTextColor(Color.parseColor("#e2a03f"))
+            setTextColor(Color.rgb(0xe2, 0xa0, 0x3f))
             gravity = Gravity.CENTER
             setPadding(0, 16, 0, 8)
         }
@@ -130,7 +130,7 @@ class ShareReceiver : Activity() {
         val hint = TextView(this).apply {
             text = if (count > 0) "点击下方按钮推送到 Obsidian" else "分享链接或图片时选择 Collapsar\n内容会暂存并在此推送"
             textSize = 14f
-            setTextColor(Color.parseColor("#a0a0b0"))
+            setTextColor(Color.rgb(0xa0, 0xa0, 0xb0))
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, 24)
         }
@@ -141,7 +141,7 @@ class ShareReceiver : Activity() {
                 text = "🚀 推送全部到 Obsidian"
                 textSize = 16f
                 setTextColor(Color.WHITE)
-                setBackgroundColor(Color.parseColor("#7c3aed"))
+                setBackgroundColor(Color.rgb(0x7c, 0x3a, 0xed))
                 setPadding(24, 16, 24, 16)
                 setOnClickListener { pushAll() }
             }
@@ -150,7 +150,7 @@ class ShareReceiver : Activity() {
             // 队列详情
             val detail = TextView(this).apply {
                 textSize = 12f
-                setTextColor(Color.parseColor("#666"))
+                setTextColor(Color.rgb(0x66, 0x66, 0x66))
                 gravity = Gravity.CENTER
                 setPadding(0, 16, 0, 0)
                 text = buildQueuePreview()
@@ -162,7 +162,7 @@ class ShareReceiver : Activity() {
         val closeBtn = Button(this).apply {
             text = "关闭"
             textSize = 14f
-            setTextColor(Color.parseColor("#888"))
+            setTextColor(Color.rgb(0x88, 0x88, 0x88))
             setBackgroundColor(Color.TRANSPARENT)
             setPadding(24, 16, 24, 16)
             setOnClickListener { finish() }
@@ -180,9 +180,9 @@ class ShareReceiver : Activity() {
         setContentView(TextView(this).apply {
             text = "⏳\n推送中 (0/${items.length()})"
             textSize = 18f
-            setTextColor(Color.parseColor("#c0c0d0"))
+            setTextColor(Color.rgb(0xc0, 0xc0, 0xd0))
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#cc1a1a2e"))
+            setBackgroundColor(Color.argb(0xcc, 0x1a, 0x1a, 0x2e))
         })
 
         thread {
@@ -208,9 +208,9 @@ class ShareReceiver : Activity() {
                     setContentView(TextView(this).apply {
                         text = "⏳\n推送中 ($progress/${items.length()})"
                         textSize = 18f
-                        setTextColor(Color.parseColor("#c0c0d0"))
+                        setTextColor(Color.rgb(0xc0, 0xc0, 0xd0))
                         gravity = Gravity.CENTER
-                        setBackgroundColor(Color.parseColor("#cc1a1a2e"))
+                        setBackgroundColor(Color.argb(0xcc, 0x1a, 0x1a, 0x2e))
                     })
                 }
             }
@@ -225,9 +225,9 @@ class ShareReceiver : Activity() {
                     else
                         "⚠️\n成功 $success / ${items.length()}\n${failed.length()} 条失败，已保留"
                     textSize = 16f
-                    setTextColor(Color.parseColor("#c0c0d0"))
+                    setTextColor(Color.rgb(0xc0, 0xc0, 0xd0))
                     gravity = Gravity.CENTER
-                    setBackgroundColor(Color.parseColor("#cc1a1a2e"))
+                    setBackgroundColor(Color.argb(0xcc, 0x1a, 0x1a, 0x2e))
                 })
                 Handler(Looper.getMainLooper()).postDelayed({
                     showQueueManager()
@@ -371,9 +371,9 @@ class ShareReceiver : Activity() {
         setContentView(TextView(this).apply {
             text = msg
             textSize = 18f
-            setTextColor(Color.parseColor("#c0c0d0"))
+            setTextColor(Color.rgb(0xc0, 0xc0, 0xd0))
             gravity = Gravity.CENTER
-            setBackgroundColor(Color.parseColor("#cc1a1a2e"))
+            setBackgroundColor(Color.argb(0xcc, 0x1a, 0x1a, 0x2e))
         })
     }
 
@@ -382,9 +382,9 @@ class ShareReceiver : Activity() {
             setContentView(TextView(this).apply {
                 text = msg
                 textSize = 18f
-                setTextColor(Color.parseColor("#c0c0d0"))
+                setTextColor(Color.rgb(0xc0, 0xc0, 0xd0))
                 gravity = Gravity.CENTER
-                setBackgroundColor(Color.parseColor("#cc1a1a2e"))
+                setBackgroundColor(Color.argb(0xcc, 0x1a, 0x1a, 0x2e))
             })
             if (autoClose) {
                 Handler(Looper.getMainLooper()).postDelayed({ finish() }, 2000)
