@@ -29,7 +29,7 @@ import kotlin.concurrent.thread
 
 class ShareReceiver : Activity() {
 
-    private val CURRENT_VERSION = 12
+    private val CURRENT_VERSION = 13
     private var backendBase = "http://192.168.0.104:3009"
 
     override fun onCreate(savedInstanceState: Bundle?) {
