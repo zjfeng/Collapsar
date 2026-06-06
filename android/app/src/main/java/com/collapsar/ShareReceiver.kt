@@ -1,9 +1,15 @@
 package com.collapsar
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
+import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.OpenableColumns
@@ -11,9 +17,11 @@ import android.view.Gravity
 import android.view.View
 import android.widget.*
 import android.graphics.Color
+import androidx.core.content.FileProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.io.FileOutputStream
 import java.io.InputStream
 import java.net.ConnectException
 import java.net.HttpURLConnection
@@ -23,6 +31,7 @@ import kotlin.concurrent.thread
 
 class ShareReceiver : Activity() {
 
+    private val CURRENT_VERSION = 3
     private var backendBase = "http://192.168.0.104:3009"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,6 +45,7 @@ class ShareReceiver : Activity() {
                 handleShare(intent)
             } else {
                 showMainScreen()
+                checkForUpdate()
             }
         } catch (e: Exception) {
             setContentView(TextView(this).apply {
@@ -428,6 +438,89 @@ class ShareReceiver : Activity() {
                 setBackgroundColor(Color.argb(0xcc, 0x1a, 0x1a, 0x2e))
             })
             Handler(Looper.getMainLooper()).postDelayed({ finish() }, 2000)
+        }
+    }
+
+    // ==================== 在线更新 ====================
+
+    private fun checkForUpdate() {
+        thread {
+            try {
+                val conn = URL("$backendBase/api/update").openConnection() as HttpURLConnection
+                conn.connectTimeout = 3000; conn.readTimeout = 3000
+                val body = conn.inputStream.bufferedReader().readText()
+                conn.disconnect()
+                val json = JSONObject(body)
+                val serverVersion = json.getInt("versionCode")
+                val versionName = json.optString("versionName", "")
+
+                if (serverVersion > CURRENT_VERSION) {
+                    runOnUiThread {
+                        AlertDialog.Builder(this@ShareReceiver)
+                            .setTitle("发现新版本")
+                            .setMessage("v$versionName 可用，是否下载更新？")
+                            .setPositiveButton("下载") { _, _ -> downloadUpdate(json) }
+                            .setNegativeButton("稍后", null)
+                            .show()
+                    }
+                }
+            } catch (_: Exception) {
+                // 网络不通，静默跳过
+            }
+        }
+    }
+
+    private fun downloadUpdate(json: JSONObject) {
+        val url = json.optString("apkUrl", "")
+        if (url.isBlank()) return
+
+        val fullUrl = if (url.startsWith("http")) url else "$backendBase$url"
+        val apkFile = File(externalCacheDir, "collapsar-update.apk")
+
+        val tv = TextView(this).apply {
+            text = "⬇️\n下载中..."
+            textSize = 18f
+            setTextColor(Color.rgb(0xc0, 0xc0, 0xd0))
+            gravity = Gravity.CENTER
+            setBackgroundColor(Color.argb(0xcc, 0x1a, 0x1a, 0x2e))
+        }
+        setContentView(tv)
+
+        thread {
+            try {
+                val conn = URL(fullUrl).openConnection() as HttpURLConnection
+                conn.connectTimeout = 5000; conn.readTimeout = 30000
+                val input = conn.inputStream
+                val output = FileOutputStream(apkFile)
+                val buffer = ByteArray(8192)
+                var bytes: Int; var total = 0
+                while (input.read(buffer).also { bytes = it } != -1) {
+                    output.write(buffer, 0, bytes)
+                    total += bytes
+                }
+                output.close(); input.close(); conn.disconnect()
+
+                // 触发安装
+                val apkUri = FileProvider.getUriForFile(
+                    this, "${packageName}.fileprovider", apkFile
+                )
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(apkUri, "application/vnd.android.package-archive")
+                    flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK
+                }
+                startActivity(intent)
+            } catch (e: Exception) {
+                runOnUiThread {
+                    setContentView(TextView(this).apply {
+                        text = "❌\n下载失败\n${e.message?.take(40)}"
+                        textSize = 14f
+                        setTextColor(Color.rgb(0xf8, 0x71, 0x71))
+                        gravity = Gravity.CENTER
+                        setBackgroundColor(Color.argb(0xcc, 0x1a, 0x1a, 0x2e))
+                    })
+                    Handler(Looper.getMainLooper()).postDelayed({ showMainScreen() }, 2500)
+                }
+            }
         }
     }
 }

@@ -7,6 +7,7 @@ import { closeBrowser } from "@collapsar/screenshotter";
 import { healthRoute } from "./routes/health.js";
 import { clipRoute } from "./routes/clip.js";
 import { uploadRoute } from "./routes/upload.js";
+import { updateRoute } from "./routes/update.js";
 
 const config = loadConfig();
 
@@ -42,6 +43,7 @@ await app.register(multipart, { limits: { fileSize: 10 * 1024 * 1024 } });
 await app.register(healthRoute);
 await app.register(clipRoute, { config });
 await app.register(uploadRoute, { config });
+await app.register(updateRoute);
 
 // 优雅退出
 process.on("SIGINT", async () => {
