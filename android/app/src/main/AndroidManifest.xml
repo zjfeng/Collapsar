@@ -16,6 +16,12 @@
             android:excludeFromRecents="true"
             android:taskAffinity="">
 
+            <!-- 启动图标 -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
             <!-- 接收分享的链接 -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

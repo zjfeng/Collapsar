@@ -36,6 +36,11 @@ class ShareReceiver : Activity() {
         when (intent?.action) {
             Intent.ACTION_SEND -> handleShare(intent)
             Intent.ACTION_SEND_MULTIPLE -> handleShare(intent)
+            else -> {
+                // 从桌面图标启动，显示就绪后自动关闭
+                tv.text = "📥\nCollapsar 已就绪\n\n分享链接或图片时\n选择 Collapsar 即可"
+                Handler(Looper.getMainLooper()).postDelayed({ finish() }, 2000)
+            }
         }
     }
 
