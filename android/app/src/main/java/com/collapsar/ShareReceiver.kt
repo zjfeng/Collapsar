@@ -66,161 +66,222 @@ class ShareReceiver : Activity() {
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.rgb(0x1a, 0x1a, 0x2e))
-            setPadding(40, 60, 40, 40)
+            setBackgroundColor(Color.rgb(0x0d, 0x0d, 0x1a))
+            setPadding(0, 0, 0, 0)
         }
 
-        // 滚动区域
-        val scroll = ScrollView(this)
-        val content = LinearLayout(this).apply {
+        // === 顶部标题栏 ===
+        val header = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
+            setBackgroundColor(Color.rgb(0x12, 0x12, 0x24))
+            setPadding(0, 48, 0, 20)
         }
-
-        // 图标
-        val icon = TextView(this).apply {
+        header.addView(TextView(this).apply {
             text = "🕳️"
-            textSize = 56f; gravity = Gravity.CENTER
-        }; content.addView(icon)
-
-        // 标题
-        content.addView(TextView(this).apply {
+            textSize = 40f; gravity = Gravity.CENTER
+        })
+        header.addView(TextView(this).apply {
             text = "Collapsar"
-            textSize = 24f
+            textSize = 20f
             setTextColor(Color.rgb(0xe2, 0xa0, 0x3f))
             gravity = Gravity.CENTER
-            setPadding(0, 12, 0, 4)
+            setPadding(0, 8, 0, 2)
         })
-
-        content.addView(TextView(this).apply {
-            text = "信息坍缩 · 收入 Obsidian"
-            textSize = 13f
-            setTextColor(Color.rgb(0xa0, 0xa0, 0xb0))
+        header.addView(TextView(this).apply {
+            text = backendBase
+            textSize = 10f
+            setTextColor(Color.rgb(0x55, 0x55, 0x55))
             gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 8)
         })
+        root.addView(header)
 
-        // 服务状态
-        content.addView(TextView(this).apply {
-            text = "后端: $backendBase"
-            textSize = 11f
-            setTextColor(Color.rgb(0x66, 0x66, 0x66))
-            gravity = Gravity.CENTER
-            setPadding(0, 0, 0, 20)
-        })
-
-        // 队列统计
+        // === 内容区域 ===
         if (count > 0) {
-            content.addView(TextView(this).apply {
-                text = "📦 $count 条待推送"
-                textSize = 18f
-                setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER
-                setPadding(0, 8, 0, 12)
+            // 队列操作栏
+            val actionBar = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(24, 20, 24, 12)
+                setBackgroundColor(Color.rgb(0x12, 0x12, 0x24))
+            }
+            actionBar.addView(TextView(this).apply {
+                text = "📦 待推送 · $count 条"
+                textSize = 15f
+                setTextColor(Color.rgb(0xc0, 0xc0, 0xd0))
+                layoutParams = LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
-
-            // 推送全部按钮
-            content.addView(makeButton("🚀 推送全部", Color.rgb(0x7c, 0x3a, 0xed)) {
-                pushAllItems()
+            actionBar.addView(TextView(this).apply {
+                text = "全部推送 ▶"
+                textSize = 13f
+                setTextColor(Color.rgb(0xc4, 0xb5, 0xfd))
+                setPadding(16, 8, 8, 8)
+                setOnClickListener { pushAllItems() }
             })
+            root.addView(actionBar)
 
             // 队列列表
+            val scroll = ScrollView(this)
+            val list = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(16, 8, 16, 8)
+                setBackgroundColor(Color.rgb(0x0d, 0x0d, 0x1a))
+            }
             val items = getQueue()
             for (i in 0 until items.length()) {
-                content.addView(makeQueueItem(items.getJSONObject(i), i))
+                list.addView(makeQueueItem(items.getJSONObject(i), i))
             }
-
-            content.addView(View(this).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, 16)
-            })
+            scroll.addView(list)
+            root.addView(scroll, LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         } else {
-            content.addView(TextView(this).apply {
-                text = "队列为空\n分享链接或图片时选择 Collapsar"
-                textSize = 14f
+            // 空状态
+            val empty = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setBackgroundColor(Color.rgb(0x0d, 0x0d, 0x1a))
+                setPadding(40, 60, 40, 60)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
+            }
+            empty.addView(TextView(this).apply {
+                text = "📥"
+                textSize = 48f; gravity = Gravity.CENTER
+            })
+            empty.addView(TextView(this).apply {
+                text = "队列为空"
+                textSize = 18f
                 setTextColor(Color.rgb(0x88, 0x88, 0x88))
                 gravity = Gravity.CENTER
-                setPadding(0, 20, 0, 20)
+                setPadding(0, 16, 0, 8)
             })
+            empty.addView(TextView(this).apply {
+                text = "在任意 App 中分享链接或图片\n选择 Collapsar 即可收藏"
+                textSize = 13f
+                setTextColor(Color.rgb(0x55, 0x55, 0x55))
+                gravity = Gravity.CENTER
+            })
+            root.addView(empty)
         }
 
-        scroll.addView(content)
-        root.addView(scroll, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
-
-        // 底部按钮栏
-        val bar = LinearLayout(this).apply {
+        // === 底部栏 ===
+        val footer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
-            setPadding(0, 16, 0, 0)
+            setBackgroundColor(Color.rgb(0x12, 0x12, 0x24))
+            setPadding(0, 12, 0, 20)
         }
-        bar.addView(makeButton("✕ 关闭", Color.TRANSPARENT) { finish() })
-        root.addView(bar)
+        footer.addView(TextView(this).apply {
+            text = "关闭"
+            textSize = 14f
+            setTextColor(Color.rgb(0x66, 0x66, 0x66))
+            setPadding(24, 10, 24, 10)
+            setOnClickListener { finish() }
+        })
+        root.addView(footer)
 
         setContentView(root)
     }
 
     private fun makeQueueItem(item: JSONObject, index: Int): View {
         val itemType = item.optString("type", "url")
-        val itemText = item.optString("text", "").take(50)
+        val itemText = item.optString("text", "")
         val itemTitle = item.optString("title", "")
-        val emoji = if (itemType == "image") "📷" else "🔗"
-        val label = if (itemTitle.isNotBlank()) itemTitle.take(30) else itemText.ifBlank { "$emoji 无内容" }
+        val ts = item.optLong("timestamp", 0L)
 
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(12, 10, 12, 10)
-            setBackgroundColor(Color.rgb(0x22, 0x22, 0x38))
-            gravity = Gravity.CENTER_VERTICAL
+        val isImg = itemType == "image"
+        val emoji = if (isImg) "📷" else "🔗"
+        val typeLabel = if (isImg) "图片" else "链接"
+        val label = if (itemTitle.isNotBlank()) itemTitle.take(30) else itemText.take(40).ifBlank { "$typeLabel" }
+
+        // 格式化时间
+        val timeStr = if (ts > 0) {
+            val sdf = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
+            sdf.format(java.util.Date(ts))
+        } else ""
+
+        // 卡片容器
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.rgb(0x18, 0x18, 0x2a))
+            setPadding(0, 0, 0, 0)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = 6 }
+            ).apply {
+                bottomMargin = 10
+            }
+            // 圆角模拟用上下边距 + background
         }
 
-        val info = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+        // 类型标签行
+        val topRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(16, 12, 16, 0)
+        }
+        topRow.addView(TextView(this).apply {
+            this.text = emoji
+            this.textSize = 18f
+            setPadding(0, 0, 10, 0)
+        })
+        topRow.addView(TextView(this).apply {
+            this.text = typeLabel
+            this.textSize = 11f
+            setTextColor(if (isImg) Color.rgb(0xa7, 0x8b, 0xfa) else Color.rgb(0x7c, 0x3a, 0xed))
+            setPadding(4, 2, 10, 2)
+            setBackgroundColor(if (isImg) Color.argb(0x30, 0xa7, 0x8b, 0xfa) else Color.argb(0x30, 0x7c, 0x3a, 0xed))
+        })
+        if (timeStr.isNotBlank()) {
+            topRow.addView(TextView(this).apply {
+                this.text = timeStr
+                this.textSize = 10f
+                setTextColor(Color.rgb(0x55, 0x55, 0x55))
+                layoutParams = LinearLayout.LayoutParams(0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                gravity = Gravity.END
+            })
+        }
+        card.addView(topRow)
+
+        // 内容行
+        val contentRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(16, 8, 8, 14)
+        }
+        val textView = TextView(this).apply {
+            this.text = label
+            this.textSize = 14f
+            setTextColor(Color.rgb(0xc0, 0xc0, 0xd0))
             layoutParams = LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        info.addView(TextView(this).apply {
-            this.text = "$emoji $label"
-            this.textSize = 13f
-            setTextColor(Color.rgb(0xc0, 0xc0, 0xd0))
-        })
-        if (itemText.isNotBlank() && itemText != label) {
-            info.addView(TextView(this).apply {
-                this.text = itemText.take(60)
-                this.textSize = 11f
-                setTextColor(Color.rgb(0x88, 0x88, 0x88))
-            })
-        }
-
-        row.addView(info)
+        contentRow.addView(textView)
 
         // 删除按钮
-        row.addView(TextView(this).apply {
-            this.text = "✕"
-            this.textSize = 18f
-            setTextColor(Color.rgb(0xf8, 0x71, 0x71))
-            setPadding(20, 8, 8, 8)
+        contentRow.addView(TextView(this).apply {
+            this.text = "删除"
+            this.textSize = 12f
+            setTextColor(Color.rgb(0x88, 0x44, 0x44))
+            setPadding(16, 6, 8, 6)
             setOnClickListener {
                 removeFromQueue(index)
                 showMainScreen()
             }
         })
 
-        return row
-    }
+        card.addView(contentRow)
 
-    private fun makeButton(label: String, bgColor: Int, onClick: () -> Unit): Button {
-        return Button(this).apply {
-            text = label; textSize = 14f
-            setTextColor(if (bgColor == Color.TRANSPARENT) Color.rgb(0x88, 0x88, 0x88) else Color.WHITE)
-            setBackgroundColor(bgColor)
-            setPadding(20, 12, 20, 12)
-            setOnClickListener { onClick() }
-        }
+        // 分割线
+        card.addView(View(this).apply {
+            setBackgroundColor(Color.rgb(0x20, 0x20, 0x35))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 1)
+        })
+
+        return card
     }
 
     // ==================== 分享处理 ====================
