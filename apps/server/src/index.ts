@@ -2,6 +2,7 @@ import Fastify from "fastify";
 import multipart from "@fastify/multipart";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { networkInterfaces } from "node:os";
 import { loadConfig } from "@collapsar/shared";
 import { closeBrowser } from "@collapsar/screenshotter";
 import { healthRoute } from "./routes/health.js";
@@ -9,6 +10,19 @@ import { clipRoute } from "./routes/clip.js";
 import { uploadRoute } from "./routes/upload.js";
 import { updateRoute } from "./routes/update.js";
 import { noteRoute } from "./routes/note.js";
+
+function getLanIp(): string | null {
+  const nets = networkInterfaces();
+  for (const [, addrs] of Object.entries(nets)) {
+    if (!addrs) continue;
+    for (const addr of addrs) {
+      if (addr.family === "IPv4" && !addr.internal) {
+        return addr.address;
+      }
+    }
+  }
+  return null;
+}
 
 const config = loadConfig();
 
@@ -67,7 +81,11 @@ process.on("unhandledRejection", (reason) => {
 
 try {
   await app.listen({ port: config.server.port, host: "0.0.0.0" });
+  const lanIp = getLanIp();
   console.log(`Collapsar server running on http://localhost:${config.server.port}`);
+  if (lanIp) {
+    console.log(`  LAN access: http://${lanIp}:${config.server.port}`);
+  }
 } catch (err) {
   app.log.error(err);
   await closeBrowser();

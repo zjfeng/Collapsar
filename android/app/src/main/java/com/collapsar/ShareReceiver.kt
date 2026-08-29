@@ -29,7 +29,7 @@ import kotlin.concurrent.thread
 
 class ShareReceiver : Activity() {
 
-    private val CURRENT_VERSION = 15
+    private val CURRENT_VERSION = 16
     private var backendBase = "http://192.168.0.104:3009"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -95,7 +95,7 @@ class ShareReceiver : Activity() {
             setPadding(0, 8, 0, 0)
         })
         header.addView(TextView(this).apply {
-            text = "信息坍缩 · 收入 Obsidian"
+            text = "信息坍缩 · 价值奇点"
             textSize = 12f
             setTextColor(Color.rgb(0x7c, 0x3a, 0xed))
             gravity = Gravity.CENTER
@@ -209,10 +209,17 @@ class ShareReceiver : Activity() {
             setPadding(0, 12, 0, 20)
         }
         footer.addView(TextView(this).apply {
+            text = "⚙️"
+            textSize = 18f
+            setTextColor(Color.rgb(0x88, 0x88, 0x88))
+            setPadding(24, 10, 16, 10)
+            setOnClickListener { showSettingsDialog() }
+        })
+        footer.addView(TextView(this).apply {
             text = "📝 笔记"
             textSize = 14f
             setTextColor(Color.rgb(0xc4, 0xb5, 0xfd))
-            setPadding(24, 10, 24, 10)
+            setPadding(16, 10, 24, 10)
             setOnClickListener { showNoteDialog() }
         })
         footer.addView(TextView(this).apply {
@@ -549,6 +556,37 @@ class ShareReceiver : Activity() {
     private fun loadBackendUrl(): String {
         return getSharedPreferences("collapsar", MODE_PRIVATE)
             .getString("backend", "http://192.168.0.104:3009") ?: "http://192.168.0.104:3009"
+    }
+
+    // ==================== 设置 ====================
+
+    private fun showSettingsDialog() {
+        val input = EditText(this).apply {
+            setText(backendBase)
+            textSize = 14f
+            setTextColor(Color.rgb(0xc0, 0xc0, 0xd0))
+            setBackgroundColor(Color.rgb(0x0d, 0x0d, 0x1a))
+            setPadding(20, 16, 20, 16)
+        }
+        AlertDialog.Builder(this)
+            .setTitle("⚙️ 服务器地址")
+            .setMessage("当前: $backendBase")
+            .setView(input)
+            .setPositiveButton("保存") { _, _ ->
+                val newUrl = input.text.toString().trim().trimEnd('/')
+                if (newUrl.isNotBlank()) {
+                    saveBackendUrl(newUrl)
+                    backendBase = newUrl
+                    showMainScreen() // 刷新界面以显示新地址
+                }
+            }
+            .setNegativeButton("取消", null)
+            .show()
+    }
+
+    private fun saveBackendUrl(url: String) {
+        getSharedPreferences("collapsar", MODE_PRIVATE)
+            .edit().putString("backend", url).apply()
     }
 
     // ==================== 快速笔记 ====================

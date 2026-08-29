@@ -29,10 +29,18 @@ export function sanitizeFilename(title: string): string {
 }
 
 /**
- * 获取 ISO 时间戳（本地时区），用于文件名
+ * 获取时间戳（本地时区），用于文件名
+ * 格式: YYYY-MM-DDTHH-mm-ss
  */
 export function formatTimestampFile(): string {
-  return new Date().toISOString().replace(/:/g, "-").replace(/\..+/, "");
+  const now = new Date();
+  const y = now.getFullYear();
+  const mo = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  const ss = String(now.getSeconds()).padStart(2, "0");
+  return `${y}-${mo}-${d}T${hh}-${mm}-${ss}`;
 }
 
 /**
